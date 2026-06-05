@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="My Workouts" />
+  <title>My Workouts</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { height: 100%; background: #0A0A0F; color: #F8F8FF; font-family: 'DM Sans', sans-serif; overflow-x: hidden; }
+    input:focus { outline: none; }
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
+    @keyframes fadeUp { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
+    @keyframes toastIn { from { opacity:0; transform:translateX(-50%) translateY(20px); } to { opacity:1; transform:translateX(-50%) translateY(0); } }
+    .day-card:active { transform: scale(0.97) !important; transition: transform 0.1s; }
+    .ex-card:active { opacity: 0.8; }
+    button { font-family: 'DM Sans', sans-serif; }
+
+    /* Colors */
+    :root {
+      --bg: #0A0A0F;
+      --card: #12121A;
+      --card2: #1A1A26;
+      --border: #1E1E2E;
+      --text: #F8F8FF;
+      --muted: #5A5A7A;
+      --accent: #FF6B6B;
+    }
+
+    #app { max-width: 430px; margin: 0 auto; min-height: 100dvh; position: relative; }
+
+    /* TOAST */
+    .toast {
+      position: fixed; bottom: 40px; left: 50%; transform: translateX(-50%);
+      padding: 12px 24px; border-radius: 100px; font-weight: 700; font-size: 14px;
+      z-index: 999; animation: toastIn 0.3s ease; white-space: nowrap;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.4); color: #000;
+    }
+
+    /* HOME */
+    .home-header { padding: env(safe-area-inset-top, 48px) 20px 20px; padding-top: max(env(safe-area-inset-top, 0px), 48px); display: flex; justify-content: space-between; align-items: flex-start; }
+    .greeting { color: var(--muted); font-size: 14px; font-weight: 500; margin-bottom: 4px; }
+    .home-title { font-family: 'Syne', sans-serif; font-size: 36px; font-weight: 800; letter-spacing: -1.5px; }
+    .date-pill { background: var(--card2); border: 1px solid var(--border); border-radius: 100px; padding: 8px 14px; font-size: 13px; font-weight: 600; color: var(--muted); margin-top: 8px; white-space: nowrap; }
+
+    .day-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 16px; }
+    .day-card { background: var(--card); border-radius: 20px; border: 1px solid var(--border); overflow: hidden; cursor: pointer; position: relative; animation: fadeUp 0.4s ease both; transition: transform 0.15s ease; }
+    .day-stripe { height: 4px; width: 100%; }
+    .day-body { padding: 14px 14px 16px; }
+    .day-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .day-emoji { font-size: 22px; }
+    .done-badge { background: #0D2E1A; color: #34D399; font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 100px; letter-spacing: 0.5px; }
+    .prog-text { color: var(--muted); font-size: 11px; font-weight: 600; }
+    .day-num { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 2px; }
+    .day-label { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; line-height: 1.2; margin-bottom: 12px; }
+    .mini-bar { height: 3px; background: var(--border); border-radius: 100px; overflow: hidden; }
+    .mini-bar-fill { height: 100%; border-radius: 100px; transition: width 0.4s ease; }
+    .hist-icon { position: absolute; top: 10px; right: 10px; background: rgba(0,0,0,0.3); border: none; border-radius: 10px; padding: 4px 6px; cursor: pointer; line-height: 1; font-size: 16px; color: #fff; }
+
+    .data-section { margin: 24px 16px 0; padding: 18px; background: var(--card); border-radius: 20px; border: 1px solid var(--border); }
+    .data-title { font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; }
+    .data-row { display: flex; gap: 10px; margin-bottom: 10px; }
+    .data-btn { flex: 1; background: transparent; border: 1px solid var(--border); color: var(--muted); border-radius: 12px; padding: 12px 8px; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .btn-export { background: #1A2A1A !important; color: #34D399 !important; border-color: #34D399 !important; }
+    .btn-import { background: #1A1A2A !important; color: #60A5FA !important; border-color: #60A5FA !important; }
+    .btn-danger { background: #2A1A1A !important; color: #FF6B6B !important; border-color: #FF6B6B !important; }
+    .reset-btn { background: none; border: none; color: #FF6B6B44; font-size: 13px; cursor: pointer; padding: 4px 0; }
+    .confirm-row { display: flex; gap: 8px; align-items: center; }
+    .confirm-row span { color: var(--muted); font-size: 13px; }
+
+    /* WORKOUT */
+    .workout-hero { padding: 52px 20px 32px; position: relative; text-align: center; }
+    .workout-hero .hero-emoji { font-size: 40px; display: block; margin-bottom: 8px; }
+    .workout-hero h2 { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; letter-spacing: -1px; margin: 0; }
+    .workout-hero p { color: rgba(255,255,255,0.65); font-size: 14px; margin-top: 4px; }
+    .back-btn { position: absolute; top: 52px; left: 16px; background: rgba(0,0,0,0.25); border: none; color: #fff; font-size: 28px; line-height: 1; border-radius: 12px; padding: 4px 12px 6px; cursor: pointer; }
+    .back-btn2 { background: none; border: none; color: var(--accent); font-size: 17px; font-weight: 700; cursor: pointer; padding: 0; }
+
+    .ex-list { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+    .ex-card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; display: flex; overflow: hidden; cursor: pointer; animation: fadeUp 0.35s ease both; }
+    .ex-accent { width: 4px; flex-shrink: 0; }
+    .ex-info { padding: 14px 12px; flex: 1; }
+    .muscle-chip { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.2px; display: block; margin-bottom: 3px; }
+    .ex-name { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; margin-bottom: 0; }
+    .ex-note { font-size: 11px; color: var(--muted); margin-top: 3px; }
+    .last-sets { font-size: 11px; color: #34D399; font-weight: 600; margin-top: 5px; }
+    .ex-action { padding: 0 16px; display: flex; align-items: center; }
+    .check-circle { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 800; color: #fff; }
+    .plus-circle { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 20px; color: var(--muted); line-height: 1; }
+
+    /* LOG */
+    .log-header { padding: max(env(safe-area-inset-top, 0px), 52px) 16px 0; }
+    .log-body { padding: 20px 16px 120px; }
+    .log-title { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; letter-spacing: -1px; margin: 4px 0 4px; }
+    .log-note { color: var(--muted); font-size: 13px; margin: 0 0 20px; }
+    .prev-box { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 24px; }
+    .prev-label { font-size: 11px; color: var(--muted); text-transform: uppercase; font-weight: 700; letter-spacing: 1px; margin-bottom: 10px; }
+    .prev-set { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+    .prev-set-num { width: 20px; height: 20px; border-radius: 50%; background: var(--card2); font-size: 10px; color: var(--muted); font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .prev-set-val { color: #34D399; font-size: 13px; font-weight: 600; }
+    .sets-cols { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; padding: 0 4px; }
+    .col-h { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; font-weight: 700; width: 28px; text-align: center; }
+    .col-h.flex { flex: 1; }
+    .set-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .set-num { width: 28px; text-align: center; font-size: 13px; color: var(--muted); font-weight: 700; }
+    .inp { flex: 1; background: var(--card); border: 1.5px solid var(--border); border-radius: 12px; color: var(--text); font-size: 22px; font-weight: 700; padding: 14px 10px; text-align: center; font-family: 'Syne', sans-serif; }
+    .rm-btn { background: none; border: none; color: #3A3A5A; font-size: 16px; cursor: pointer; width: 28px; padding: 0; }
+    .add-set-btn { width: 100%; background: none; border: 1.5px dashed var(--border); color: var(--muted); border-radius: 14px; padding: 15px; font-size: 14px; font-weight: 700; cursor: pointer; margin-top: 4px; }
+    .log-footer { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 430px; padding: 12px 16px max(env(safe-area-inset-bottom, 0px), 24px); background: linear-gradient(to top, #0A0A0F 70%, transparent); display: flex; gap: 10px; }
+    .foot-btn { flex: 1; border: none; border-radius: 16px; padding: 16px; font-size: 16px; font-weight: 800; cursor: pointer; font-family: 'Syne', sans-serif; letter-spacing: -0.3px; }
+    .foot-btn.cancel { background: var(--card2); color: var(--muted); }
+    .foot-btn.save { flex: 2; color: #fff; }
+
+    /* HISTORY */
+    .hist-entry { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+    .hist-date { font-size: 11px; color: var(--muted); font-weight: 600; margin-bottom: 6px; }
+    .hist-set-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .hist-set-chip { background: var(--card2); border-radius: 8px; padding: 4px 10px; font-size: 12px; color: #A0A0C0; font-weight: 600; border: 1px solid var(--border); }
+    .no-log { color: var(--muted); font-size: 12px; font-style: italic; margin-top: 4px; }
+
+    .pb-safe { padding-bottom: max(env(safe-area-inset-bottom, 0px), 40px); }
+  </style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+const DAYS = [
+  { id:"push", label:"Push", emoji:"💪", color:"#FF6B6B", gradient:"linear-gradient(135deg,#FF6B6B,#FF8E53)",
+    exercises:[
+      {muscle:"Upper Chest",name:"Machine Incline Chest Press",note:"total without bar"},
+      {muscle:"Middle Chest",name:"Dumbbell Chest Press",note:"each side"},
+      {muscle:"Front Delts",name:"Seated Dumbbell Shoulder Press",note:"deloading"},
+      {muscle:"Side Delts",name:"Seated DB Lateral Raise",note:"convert lbs to kg total"},
+      {muscle:"Triceps",name:"Low Cable Rope Triceps Extension",note:"deloading week"},
+      {muscle:"Triceps",name:"Cable Rope Pushdown",note:""},
+    ]},
+  { id:"pull", label:"Pull", emoji:"🏋️", color:"#4ECDC4", gradient:"linear-gradient(135deg,#4ECDC4,#44A8A2)",
+    exercises:[
+      {muscle:"Back Vertical Pull",name:"Lat Pulldown",note:"each side"},
+      {muscle:"Back Horizontal Pull",name:"Chest Supported Row",note:"deloading week"},
+      {muscle:"Biceps",name:"Seated Dumbbell Curls",note:"dumbbell pounds convert to kg for both"},
+      {muscle:"Biceps",name:"Machine Preacher Curls",note:""},
+      {muscle:"Rear Delts",name:"Cable Upright Rear Delt Fly",note:"was pounds now kg"},
+      {muscle:"ABS",name:"Decline Crunch",note:""},
+    ]},
+  { id:"lower-side", label:"Lower + Side Delts", emoji:"🦵", color:"#A78BFA", gradient:"linear-gradient(135deg,#A78BFA,#7C3AED)",
+    exercises:[
+      {muscle:"Side Delts",name:"Standing Dumbbell Lateral Raise",note:"deloading"},
+      {muscle:"Traps",name:"Smith Machine Shrugs",note:"total without bar"},
+      {muscle:"Quads",name:"Leg Extensions",note:""},
+      {muscle:"Quads",name:"Leg Press",note:"deloading week"},
+      {muscle:"Hamstring",name:"Seated Leg Curl",note:""},
+      {muscle:"Calves",name:"Smith Machine Calf Raises",note:""},
+    ]},
+  { id:"rest1", label:"Rest Day", emoji:"😴", color:"#6B7280", gradient:"linear-gradient(135deg,#374151,#1F2937)", exercises:[] },
+  { id:"upper", label:"Upper", emoji:"🔝", color:"#F59E0B", gradient:"linear-gradient(135deg,#F59E0B,#D97706)",
+    exercises:[
+      {muscle:"Upper Chest",name:"Machine Incline Chest Press",note:"total without bar"},
+      {muscle:"Middle Chest",name:"Machine Chest Press",note:"each side"},
+      {muscle:"Back Horizontal Pull",name:"Seated Cable Row",note:"each side"},
+      {muscle:"Back Vertical Pull",name:"Single Arm Lat Pulldown",note:""},
+      {muscle:"Triceps",name:"Dips Machine",note:""},
+      {muscle:"Biceps",name:"Standing Bicep Cable Curl",note:""},
+    ]},
+  { id:"delts-legs", label:"Delts + Legs", emoji:"🔥", color:"#34D399", gradient:"linear-gradient(135deg,#34D399,#059669)",
+    exercises:[
+      {muscle:"Side Delts",name:"Cable Rope Upright Row",note:"was pounds now kg"},
+      {muscle:"Front Delts",name:"Machine Shoulder Press",note:"plates each side"},
+      {muscle:"Quads",name:"High Bar Squats",note:"deloading week"},
+      {muscle:"Calves",name:"Calf Press on Leg Press",note:"total pounds"},
+      {muscle:"Hamstring",name:"Lying Leg Curl",note:""},
+      {muscle:"ABS",name:"Hanging Knee Raises",note:""},
+    ]},
+  { id:"rest2", label:"Rest Day", emoji:"😴", color:"#6B7280", gradient:"linear-gradient(135deg,#374151,#1F2937)", exercises:[] },
+];
+
+const MC = {
+  "Upper Chest":"#FF6B6B","Middle Chest":"#FF8E53","Front Delts":"#F59E0B",
+  "Side Delts":"#34D399","Triceps":"#4ECDC4","Back Vertical Pull":"#60A5FA",
+  "Back Horizontal Pull":"#818CF8","Biceps":"#F472B6","Rear Delts":"#38BDF8",
+  "ABS":"#FB7185","Quads":"#4ADE80","Hamstring":"#86EFAC","Calves":"#FDE047",
+  "Traps":"#FCA5A5"
+};
+const mc = m => MC[m] || "#9CA3AF";
+
+const KEY = "dhary_workout_v2";
+function loadLogs() { try { return JSON.parse(localStorage.getItem(KEY)||"{}"); } catch { return {}; } }
+function saveLogs(d) { localStorage.setItem(KEY, JSON.stringify(d)); }
+function todayStr() { return new Date().toISOString().split("T")[0]; }
+function fmtDate(s) { const d=new Date(s+"T00:00:00"); return d.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"}); }
+function hour() { return new Date().getHours(); }
+
+// State
+let logs = loadLogs();
+let view = "home";
+let activeDay = null;
+let activeEx = null;
+let sets = [{weight:"",reps:""}];
+let histDay = null;
+let confirmReset = false;
+let toastTimer = null;
+
+function render() {
+  const app = document.getElementById("app");
+  if (view === "home") app.innerHTML = renderHome();
+  else if (view === "workout") app.innerHTML = renderWorkout();
+  else if (view === "log") app.innerHTML = renderLog();
+  else if (view === "history") app.innerHTML = renderHistory();
+  bindEvents();
+}
+
+function showToast(msg, color="#34D399") {
+  let t = document.querySelector(".toast");
+  if (t) t.remove();
+  if (toastTimer) clearTimeout(toastTimer);
+  t = document.createElement("div");
+  t.className = "toast";
+  t.style.background = color;
+  t.textContent = msg;
+  document.body.appendChild(t);
+  toastTimer = setTimeout(() => t && t.remove(), 2500);
+}
+
+function getLastLog(dayId, exName) {
+  const k = `${dayId}__${exName}`;
+  const arr = logs[k];
+  if (!arr || !arr.length) return null;
+  return arr[arr.length-1];
+}
+function todayLogged(dayId, exName) {
+  const l = getLastLog(dayId, exName);
+  return l && l.date === todayStr();
+}
+function dayProgress(day) {
+  if (!day.exercises.length) return null;
+  const done = day.exercises.filter(e => todayLogged(day.id, e.name)).length;
+  return {done, total: day.exercises.length};
+}
+
+function renderHome() {
+  const g = hour() < 12 ? "Morning" : hour() < 17 ? "Afternoon" : "Evening";
+  const dateStr = new Date().toLocaleDateString("en-US",{month:"short",day:"numeric"});
+  let cards = DAYS.map((day,i) => {
+    const prog = dayProgress(day);
+    const done = prog && prog.done === prog.total;
+    const isRest = !day.exercises.length;
+    const pct = prog ? (prog.done/prog.total)*100 : 0;
+    return `
+      <div class="day-card${isRest?' rest-day':''}" style="animation-delay:${i*60}ms;opacity:${isRest?0.45:1}" data-day="${i}">
+        <div class="day-stripe" style="background:${day.gradient}"></div>
+        <div class="day-body">
+          <div class="day-top">
+            <span class="day-emoji">${day.emoji}</span>
+            ${done ? `<span class="done-badge">✓ Done</span>` : (!isRest && prog ? `<span class="prog-text">${prog.done}/${prog.total}</span>` : '')}
+          </div>
+          <p class="day-num">Day ${i+1}</p>
+          <p class="day-label">${day.label}</p>
+          ${!isRest ? `<div class="mini-bar"><div class="mini-bar-fill" style="width:${pct}%;background:${day.color}"></div></div>` : ''}
+        </div>
+        ${!isRest ? `<button class="hist-icon" data-hist="${i}">📋</button>` : ''}
+      </div>`;
+  }).join("");
+
+  return `
+    <div style="padding-bottom:40px">
+      <div class="home-header">
+        <div>
+          <p class="greeting">Good ${g} 👋</p>
+          <h1 class="home-title">My Workouts</h1>
+        </div>
+        <div class="date-pill">${dateStr}</div>
+      </div>
+      <div class="day-grid">${cards}</div>
+      <div class="data-section">
+        <p class="data-title">Data &amp; Backup</p>
+        <div class="data-row">
+          <button class="data-btn btn-export" id="btnExport">↑ Export Backup</button>
+          <button class="data-btn btn-import" id="btnImport">↓ Import Backup</button>
+          <input type="file" id="fileInput" accept=".json" style="display:none" />
+        </div>
+        ${confirmReset
+          ? `<div class="confirm-row"><span>Are you sure?</span><button class="data-btn btn-danger" id="btnConfirmReset">Yes, Reset</button><button class="data-btn" id="btnCancelReset">Cancel</button></div>`
+          : `<button class="reset-btn" id="btnReset">Reset All Data</button>`
+        }
+      </div>
+    </div>`;
+}
+
+function renderWorkout() {
+  const exCards = activeDay.exercises.map((ex,i) => {
+    const logged = todayLogged(activeDay.id, ex.name);
+    const last = getLastLog(activeDay.id, ex.name);
+    const lastStr = last ? last.sets.map(s=>`${s.weight}×${s.reps}`).join("  ") : "";
+    return `
+      <div class="ex-card" style="animation-delay:${i*50}ms" data-ex="${i}">
+        <div class="ex-accent" style="background:${mc(ex.muscle)}"></div>
+        <div class="ex-info">
+          <span class="muscle-chip" style="color:${mc(ex.muscle)}">${ex.muscle}</span>
+          <p class="ex-name">${ex.name}</p>
+          ${ex.note ? `<p class="ex-note">${ex.note}</p>` : ""}
+          ${lastStr ? `<p class="last-sets">Last: ${lastStr}</p>` : ""}
+        </div>
+        <div class="ex-action">
+          ${logged
+            ? `<div class="check-circle" style="background:${activeDay.color}">✓</div>`
+            : `<div class="plus-circle">+</div>`}
+        </div>
+      </div>`;
+  }).join("");
+
+  return `
+    <div>
+      <div class="workout-hero" style="background:${activeDay.gradient}">
+        <button class="back-btn" id="btnBack">‹</button>
+        <span class="hero-emoji">${activeDay.emoji}</span>
+        <h2>${activeDay.label}</h2>
+        <p>${activeDay.exercises.length} exercises</p>
+      </div>
+      <div class="ex-list">${exCards}</div>
+    </div>`;
+}
+
+function renderLog() {
+  const last = getLastLog(activeDay.id, activeEx.name);
+  const prevHtml = last ? `
+    <div class="prev-box">
+      <p class="prev-label">Previous Session</p>
+      ${last.sets.map((st,i)=>`
+        <div class="prev-set">
+          <div class="prev-set-num">${i+1}</div>
+          <span class="prev-set-val">${st.weight} kg × ${st.reps} reps</span>
+        </div>`).join("")}
+    </div>` : "";
+
+  const setsHtml = sets.map((set,i) => `
+    <div class="set-row">
+      <span class="set-num">${i+1}</span>
+      <input class="inp" type="number" placeholder="0" value="${set.weight}" data-set="${i}" data-field="weight" />
+      <input class="inp" type="number" placeholder="0" value="${set.reps}" data-set="${i}" data-field="reps" />
+      <button class="rm-btn" data-rm="${i}">✕</button>
+    </div>`).join("");
+
+  return `
+    <div>
+      <div class="log-header"><button class="back-btn2" id="btnBack">‹ Back</button></div>
+      <div class="log-body">
+        <span class="muscle-chip" style="color:${mc(activeEx.muscle)};font-size:11px;margin-bottom:4px">${activeEx.muscle}</span>
+        <h2 class="log-title">${activeEx.name}</h2>
+        ${activeEx.note ? `<p class="log-note">${activeEx.note}</p>` : ""}
+        ${prevHtml}
+        <div class="sets-cols">
+          <span class="col-h">#</span>
+          <span class="col-h flex">Weight (kg)</span>
+          <span class="col-h flex">Reps</span>
+          <span style="width:28px"></span>
+        </div>
+        ${setsHtml}
+        <button class="add-set-btn" id="btnAddSet">+ Add Set</button>
+      </div>
+      <div class="log-footer">
+        <button class="foot-btn cancel" id="btnCancel">Cancel</button>
+        <button class="foot-btn save" style="background:${activeDay.color}" id="btnSave">Save Exercise</button>
+      </div>
+    </div>`;
+}
+
+function renderHistory() {
+  const cards = histDay.exercises.map((ex,i) => {
+    const allLogs = logs[`${histDay.id}__${ex.name}`] || [];
+    const logsHtml = allLogs.length === 0
+      ? `<p class="no-log">No logs yet</p>`
+      : allLogs.slice().reverse().slice(0,5).map(entry => `
+          <div class="hist-entry">
+            <p class="hist-date">${fmtDate(entry.date)}</p>
+            <div class="hist-set-row">
+              ${entry.sets.map(st=>`<span class="hist-set-chip">${st.weight}kg × ${st.reps}</span>`).join("")}
+            </div>
+          </div>`).join("");
+    return `
+      <div class="ex-card" style="animation-delay:${i*50}ms;cursor:default">
+        <div class="ex-accent" style="background:${mc(ex.muscle)}"></div>
+        <div class="ex-info" style="flex:1">
+          <span class="muscle-chip" style="color:${mc(ex.muscle)}">${ex.muscle}</span>
+          <p class="ex-name">${ex.name}</p>
+          ${logsHtml}
+        </div>
+      </div>`;
+  }).join("");
+
+  return `
+    <div style="padding-bottom:40px">
+      <div class="workout-hero" style="background:${histDay.gradient};padding-bottom:24px">
+        <button class="back-btn" id="btnBack">‹</button>
+        <span class="hero-emoji">${histDay.emoji}</span>
+        <h2>${histDay.label}</h2>
+        <p>History</p>
+      </div>
+      <div class="ex-list">${cards}</div>
+    </div>`;
+}
+
+function bindEvents() {
+  // Home
+  document.querySelectorAll(".day-card:not(.rest-day)").forEach(el => {
+    el.addEventListener("click", (e) => {
+      if (e.target.closest(".hist-icon")) return;
+      const i = parseInt(el.dataset.day);
+      activeDay = DAYS[i];
+      view = "workout";
+      render();
+    });
+  });
+  document.querySelectorAll(".hist-icon").forEach(btn => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      histDay = DAYS[parseInt(btn.dataset.hist)];
+      view = "history";
+      render();
+    });
+  });
+
+  const btnExport = document.getElementById("btnExport");
+  if (btnExport) btnExport.addEventListener("click", () => {
+    const json = JSON.stringify(logs, null, 2);
+    const blob = new Blob([json], {type:"application/json"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = `workout-backup-${todayStr()}.json`; a.click();
+    URL.revokeObjectURL(url);
+    showToast("Backup exported! 📦");
+  });
+
+  const btnImport = document.getElementById("btnImport");
+  const fileInput = document.getElementById("fileInput");
+  if (btnImport) btnImport.addEventListener("click", () => fileInput.click());
+  if (fileInput) fileInput.addEventListener("change", (e) => {
+    const file = e.target.files[0]; if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      try { logs = JSON.parse(ev.target.result); saveLogs(logs); render(); showToast("Data imported! ✅"); }
+      catch { showToast("Invalid file", "#FF6B6B"); }
+    };
+    reader.readAsText(file); e.target.value = "";
+  });
+
+  const btnReset = document.getElementById("btnReset");
+  if (btnReset) btnReset.addEventListener("click", () => { confirmReset = true; render(); });
+  const btnConfirmReset = document.getElementById("btnConfirmReset");
+  if (btnConfirmReset) btnConfirmReset.addEventListener("click", () => {
+    logs = {}; saveLogs(logs); confirmReset = false; render(); showToast("All data cleared", "#F59E0B");
+  });
+  const btnCancelReset = document.getElementById("btnCancelReset");
+  if (btnCancelReset) btnCancelReset.addEventListener("click", () => { confirmReset = false; render(); });
+
+  // Workout
+  document.querySelectorAll(".ex-card[data-ex]").forEach(el => {
+    el.addEventListener("click", () => {
+      activeEx = activeDay.exercises[parseInt(el.dataset.ex)];
+      sets = [{weight:"",reps:""}];
+      view = "log";
+      render();
+    });
+  });
+
+  // Log
+  document.querySelectorAll(".inp[data-set]").forEach(inp => {
+    inp.addEventListener("input", () => {
+      const i = parseInt(inp.dataset.set);
+      sets[i][inp.dataset.field] = inp.value;
+    });
+  });
+  document.querySelectorAll(".rm-btn[data-rm]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const i = parseInt(btn.dataset.rm);
+      sets = sets.filter((_,j) => j !== i);
+      render();
+    });
+  });
+  const btnAddSet = document.getElementById("btnAddSet");
+  if (btnAddSet) btnAddSet.addEventListener("click", () => { sets.push({weight:"",reps:""}); render(); });
+  const btnSave = document.getElementById("btnSave");
+  if (btnSave) btnSave.addEventListener("click", () => {
+    const valid = sets.filter(s => s.weight !== "" && s.reps !== "");
+    if (!valid.length) { view = "workout"; render(); return; }
+    const k = `${activeDay.id}__${activeEx.name}`;
+    logs[k] = [...(logs[k]||[]), {date: todayStr(), sets: valid}];
+    saveLogs(logs);
+    showToast("Set saved! 🔥");
+    view = "workout";
+    render();
+  });
+  const btnCancel = document.getElementById("btnCancel");
+  if (btnCancel) btnCancel.addEventListener("click", () => { view = "workout"; render(); });
+
+  // Back buttons
+  const btnBack = document.getElementById("btnBack");
+  if (btnBack) btnBack.addEventListener("click", () => {
+    if (view === "workout" || view === "history") { view = "home"; render(); }
+  });
+}
+
+render();
+</script>
+</body>
+</html>
